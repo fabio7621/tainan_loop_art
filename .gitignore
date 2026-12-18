@@ -1,0 +1,34 @@
+# 套件與建置輸出（npm ci、npm run build 會重新產生）
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# 環境變數與本機設定
+.env
+.env.*
+!.env.example
+*.local
+
+# 紀錄檔
+logs/
+*.log
+
+# 測試與覆蓋率輸出
+coverage/
+playwright-report/
+test-results/
+
+# 建模原始檔放在另一個資料夾，不進網頁專案
+*.blend
+*.blend[0-9]*
+
+# 編輯器
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?
+
+# 作業系統
+.DS_Store
+Thumbs.db

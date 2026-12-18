@@ -1,0 +1,30 @@
+{
+  "name": "tainan-island",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "model": "node scripts/optimize-model.mjs",
+    "font": "node scripts/build-display-font.mjs"
+  },
+  "dependencies": {
+    "@fontsource/line-seed-tw": "^5.2.1",
+    "gsap": "^3.15.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/chiron-hei-hk": "^5.3.3",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "subset-font": "^2.10.0",
+    "vite": "^8.4.4"
+  }
+}
