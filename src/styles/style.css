@@ -531,6 +531,11 @@ a {
   font-size: 14px;
 }
 
+/* 放不下時從逗號後面整句換行 */
+.finale__text span {
+  display: inline-block;
+}
+
 .finale__actions {
   display: flex;
   flex-wrap: wrap;
@@ -710,6 +715,11 @@ a {
     max-width: 26em;
   }
 
+  /* 配合手機版較淡的四角白光（film.js 的 PORTRAIT_GLOW_STRENGTH） */
+  .hero__intro::before {
+    opacity: 0.55;
+  }
+
   .hero__dates {
     display: none;
   }
@@ -753,6 +763,21 @@ a {
 
   .station__name-line + .station__name-line {
     margin-top: 28px;
+  }
+
+  /* 底部留給橫排索引 */
+  .finale {
+    right: var(--side);
+    bottom: max(64px, 8svh);
+  }
+
+  .finale__heading {
+    font-size: 28px;
+    line-height: 1.45;
+  }
+
+  .finale__actions .pill {
+    padding-inline: 20px;
   }
 
   .index {

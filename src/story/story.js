@@ -10,11 +10,9 @@ const FINALE_HOLD = 0.5
 /** 站與站之間的遠景多轉一點，換站時才看得出島在轉。 */
 const OVERVIEW_EXTRA_TURN = 0.55
 const ARRIVAL_FOCUS = 0.9
-/** 收尾時島往右讓，左下角放結語。 */
-const FINALE_SIDE_SHIFT = -0.13
 
 /**
- * 把捲動位置換成鏡頭：遠景 → 第一站 → 遠景 → 第二站 → …… → 遠景。
+ * 把捲動位置換成鏡頭：遠景 → 第一站 → 遠景 → 第二站 → …… → 收尾。
  * 同一個位置永遠對應同一個畫面，所以往回捲也會原路倒退。
  * isStepped 給「減少動態」的使用者：鏡頭直接切換，不推拉。
  */
@@ -45,7 +43,7 @@ export function createStory(stations, rig, { isStepped = false } = {}) {
   return { totalLength, findMoment, createPose, getStationPosition }
 }
 
-/** 停留點依序是：開場遠景、第一站、遠景、第二站……最後以遠景收尾。 */
+/** 停留點依序是：開場遠景、第一站、遠景、第二站……最後一站、收尾。 */
 function createStops(stations, rig) {
   const stationSpins = unwrapSpins(stations.map((station) => rig.createStationPose(station).spin))
   const stationStops = stations.map((station, stationIndex) => ({
@@ -57,12 +55,13 @@ function createStops(stations, rig) {
     const middleSpin = (stationSpins[stationIndex - 1] + stationSpins[stationIndex]) / 2
     return createOverviewStop(rig, middleSpin + OVERVIEW_EXTRA_TURN, stationIndex)
   })
-  const finale = createOverviewStop(rig, stationSpins.at(-1) + OVERVIEW_EXTRA_TURN, null, FINALE_SIDE_SHIFT)
+  const finaleSpin = stationSpins.at(-1) + OVERVIEW_EXTRA_TURN
+  const finale = { stationIndex: null, upcomingIndex: null, createPose: () => rig.createFinalePose(finaleSpin) }
   return [opening, ...stationStops.flatMap((stop, index) => [stop, between[index] ?? finale])]
 }
 
-function createOverviewStop(rig, spin, upcomingIndex, sideShift = 0) {
-  return { stationIndex: null, upcomingIndex, createPose: () => rig.createOverviewPose(spin, sideShift) }
+function createOverviewStop(rig, spin, upcomingIndex) {
+  return { stationIndex: null, upcomingIndex, createPose: () => rig.createOverviewPose(spin) }
 }
 
 function unwrapSpins(spins) {

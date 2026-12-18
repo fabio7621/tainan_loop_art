@@ -110,6 +110,8 @@ const DEVELOP_FRAGMENT = /* glsl */ `
   uniform vec2 uCloudOffset;
   uniform float uOpenness;
   uniform float uColumnHaze;
+  uniform float uClosingHaze;
+  uniform float uFinaleTextTop;
   uniform float uWhiteout;
   uniform float uIsPortrait;
   uniform vec2 uGrainOffset;
@@ -124,12 +126,16 @@ const DEVELOP_FRAGMENT = /* glsl */ `
     return lifted;
   }
 
+  /* 手機版的光暈強度：1 是純白，0 是沒有光暈 */
+  const float PORTRAIT_GLOW_STRENGTH = 0.6;
+
   /* 遠景時從四個角落罩進來的白色光暈，下緣較大，讓小字有地方落腳 */
   float measureCornerGlow(float cloud) {
     vec2 reach = mix(vec2(0.54, 0.54), vec2(0.36, 0.4), smoothstep(0.35, 0.65, vUv.y));
     if (uIsPortrait > 0.5) reach = vec2(0.75, 0.3);
     vec2 toCorner = min(vUv, 1.0 - vUv) / reach;
-    return smoothstep(1.2, 0.3, length(toCorner) + (cloud - 0.5) * 0.7);
+    float glow = smoothstep(1.2, 0.3, length(toCorner) + (cloud - 0.5) * 0.7);
+    return uIsPortrait > 0.5 ? glow * PORTRAIT_GLOW_STRENGTH : glow;
   }
 
   /* 停在一站時，文案那一側的白霧；左緣也留一道給直排索引 */
@@ -139,6 +145,12 @@ const DEVELOP_FRAGMENT = /* glsl */ `
     float column = smoothstep(start, start + 0.16, along + (cloud - 0.5) * 0.14) * 0.95;
     float indexEdge = uIsPortrait > 0.5 ? 0.0 : smoothstep(0.1, 0.01, vUv.x) * 0.85;
     return max(column, indexEdge);
+  }
+
+  /* 直式收尾的木環特寫，從結語上緣往下漸濃的白霧 */
+  float measureClosingHaze(float cloud) {
+    float below = 1.0 - vUv.y - uFinaleTextTop + (cloud - 0.5) * 0.12;
+    return smoothstep(-0.17, -0.01, below) * 0.93;
   }
 
   void main() {
@@ -152,6 +164,7 @@ const DEVELOP_FRAGMENT = /* glsl */ `
 
     float cloud = texture2D(tCloud, vUv * vec2(1.1, 0.8) + uCloudOffset).r;
     float haze = max(measureCornerGlow(cloud) * uOpenness, measureColumnHaze(cloud) * uColumnHaze);
+    haze = max(haze, measureClosingHaze(cloud) * uClosingHaze);
     color = mix(color, uHazeColor, max(haze, uWhiteout));
 
     vec3 grain = texture2D(tGrain, gl_FragCoord.xy / uGrainScale + uGrainOffset).rgb - 0.5;
@@ -165,7 +178,7 @@ const DEVELOP_FRAGMENT = /* glsl */ `
 
 /**
  * haze 控制白霧：openness 是遠景的程度（四角光暈與較深的底色），
- * columnHaze 是文案側的霧，whiteout 是開場的全白。
+ * columnHaze 是文案側的霧，closingHaze 是直式收尾時結語底下的霧，whiteout 是開場的全白。
  */
 export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGrainMoving }) {
   const sceneTarget = createSceneTarget()
@@ -198,6 +211,8 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     uCloudOffset: new THREE.Vector2(),
     uOpenness: 1,
     uColumnHaze: 0,
+    uClosingHaze: 0,
+    uFinaleTextTop: 1,
     uWhiteout: 1,
     uIsPortrait: 0,
     uGrainOffset: new THREE.Vector2(),
@@ -220,14 +235,16 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     developMaterial.uniforms.uGrainScale.value = GRAIN_TILE_SIZE * Math.max(1, pixelRatio * 0.72)
   }
 
-  function setPortrait(isPortrait) {
+  function setLayout(isPortrait, finaleTextTop) {
     developMaterial.uniforms.uIsPortrait.value = isPortrait ? 1 : 0
+    developMaterial.uniforms.uFinaleTextTop.value = finaleTextTop
   }
 
   function updateHaze(elapsedSeconds) {
     const { uniforms } = developMaterial
     uniforms.uOpenness.value = haze.openness
     uniforms.uColumnHaze.value = haze.columnHaze
+    uniforms.uClosingHaze.value = haze.closingHaze
     uniforms.uWhiteout.value = haze.whiteout
     if (isGrainMoving) uniforms.uCloudOffset.value.fromArray(CLOUD_DRIFT).multiplyScalar(elapsedSeconds)
   }
@@ -266,7 +283,7 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     quad.render(renderer)
   }
 
-  return { resize, setPortrait, render, isGrainDue }
+  return { resize, setLayout, render, isGrainDue }
 }
 
 function toGrainTick(elapsedSeconds) {

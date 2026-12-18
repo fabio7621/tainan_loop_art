@@ -50,6 +50,9 @@ const FINE_DETAIL_MINIMUM_FOCUS = 0.6
 const HOVER_RESTING_PRESENCE = 0.5
 const STATION_RESTING_PRESENCE = 0.7
 
+/** 直式收尾的特寫主角。 */
+const FINALE_SUBJECT = STATIONS.find(({ id }) => id === 'loop')
+
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const hasHover = window.matchMedia('(hover: hover)').matches
 const find = (name) => document.querySelector(`[data-${name}]`)
@@ -75,7 +78,7 @@ async function startExperience() {
   island.group.add(rimText.group)
   scene.add(island.group)
 
-  const haze = { openness: 1, columnHaze: 0, whiteout: 1 }
+  const haze = { openness: 1, columnHaze: 0, closingHaze: 0, whiteout: 1 }
   const film = createFilmPipeline(renderer, {
     colors: { paper: readColor('paper'), backdrop: readColor('backdrop'), haze: readColor('haze') },
     haze,
@@ -117,6 +120,8 @@ async function startExperience() {
 
   const quality = createQualityGovernor(resizeStage)
   window.addEventListener('resize', resizeStage)
+  // 內文字型較晚載入，換行可能改變，結語的高度要重量一次
+  document.fonts.ready.then(resizeStage)
   resizeStage()
   pose = story.createPose(moment, idleSpin)
 
@@ -148,12 +153,13 @@ async function startExperience() {
   function resizeStage() {
     const { innerWidth: width, innerHeight: height } = window
     const pixelRatio = quality.getPixelRatio()
+    const finaleTextTop = finale.offsetTop / height
     renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width, height, false)
     isCanvasCleared = true
     film.resize(width, height, pixelRatio)
-    rig.resize(width, height)
-    film.setPortrait(rig.isPortrait())
+    rig.resize(width, height, finaleTextTop)
+    film.setLayout(rig.isPortrait(), finaleTextTop)
     camera.updateProjectionMatrix()
   }
 
@@ -253,15 +259,15 @@ async function startExperience() {
     else callout.hide()
   }
 
-  /** 標示某棟建築時淡化其他東西；停在一站時只留主角完整清楚。 */
+  /** 標示某棟建築時淡化其他東西；停在一站或收尾特寫時，只留主角完整清楚。 */
   function updatePresences(deltaSeconds) {
-    const arrived = STATIONS[moment.arrivedIndex] ?? null
-    const resting = highlighted ? HOVER_RESTING_PRESENCE : arrived && !journey ? STATION_RESTING_PRESENCE : 1
+    const focal = STATIONS[moment.arrivedIndex] ?? (pose.closing > 0.5 ? FINALE_SUBJECT : null)
+    const resting = highlighted ? HOVER_RESTING_PRESENCE : focal && !journey ? STATION_RESTING_PRESENCE : 1
     const approach = (presence, target) => {
       presence.value = THREE.MathUtils.damp(presence.value, target, PRESENCE_DAMPING, deltaSeconds)
     }
     for (const landmark of LANDMARKS) {
-      const isSubject = landmark === highlighted || landmark === arrived
+      const isSubject = landmark === highlighted || landmark === focal
       approach(island.presences.get(landmark.id), isSubject ? 1 : resting)
     }
     approach(island.surroundings, resting)
@@ -273,6 +279,7 @@ async function startExperience() {
   function updateHaze() {
     haze.openness = 1 - THREE.MathUtils.smoothstep(pose.focus, 0, 0.7)
     haze.columnHaze = THREE.MathUtils.smoothstep(pose.focus, 0.55, 1)
+    haze.closingHaze = THREE.MathUtils.smoothstep(pose.closing, 0.5, 1)
   }
 
   function updatePageLayers() {

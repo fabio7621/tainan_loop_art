@@ -2,7 +2,7 @@
 
 往下捲動，走一趟湯德章紀念公園圓環的互動 3D 網頁。以 Vite、three.js 與 GSAP 製作。
 
-捲動順序：開場 → 木環 → 迎風 → 文學館 → 消防廳 → 收尾。每換一站都會先拉回全島遠景。
+捲動順序：開場 → 木環 → 迎風 → 文學館 → 消防廳 → 收尾。每換一站都會先拉回全島遠景；收尾在電腦上是全島遠景，在手機上是木環特寫。
 
 ## 執行
 
@@ -42,6 +42,8 @@ npm run dev
 | 島的轉速、鏡頭跟隨捲動的快慢、雜訊強度 | `src/main.js` 最上方的常數 |
 | 大標大小、底色、白霧顏色 | `src/styles/style.css` 的 `:root` |
 | 四角白光與文案側白霧的範圍 | `src/scene/film.js` 的 `measureCornerGlow`、`measureColumnHaze` |
+| 手機版四角白光的濃淡 | `src/scene/film.js` 的 `PORTRAIT_GLOW_STRENGTH` |
+| 手機版收尾特寫的遠近、俯角與位置 | `src/scene/camera-rig.js` 的 `FINALE_` 常數 |
 | 島緣的 TAINAN 小字 | `src/scene/rim-text.js` 最上方的常數 |
 
 改了大標或站名的用字後，執行 `npm run font` 重新產生標題字型。
