@@ -37,7 +37,8 @@ npm run dev
 | 想調整 | 位置 |
 |---|---|
 | 各站文字、照片、授權標示、取景角度與順序 | `src/landmarks.js` 的 `STATIONS` |
-| 開場大標與小字、收尾文字 | `index.html` |
+| 開場大標與小字、收尾文字、GitHub 帳號 | `index.html` |
+| 載入畫面至少停留幾秒 | `src/page/loader.js` 的 `MINIMUM_SECONDS` |
 | 每一段要捲多長 | `src/story/story.js` 最上方的常數 |
 | 島的轉速、鏡頭跟隨捲動的快慢、雜訊強度 | `src/main.js` 最上方的常數 |
 | 大標大小、底色、白霧顏色 | `src/styles/style.css` 的 `:root` |

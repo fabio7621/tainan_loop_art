@@ -4,7 +4,7 @@ import { drawBeamRing } from './beam-ring.js'
 const DRIFT_SHARE = 0.16
 
 /** 開場大標。往下捲時左右兩塊字往外讓開，鏡頭從中間推進去。 */
-export function createOpening(hero) {
+export function createOpening(hero, credit) {
   const title = hero.querySelector('[data-hero-title]')
   const leftBlock = hero.querySelector('[data-hero-left]')
   const rightBlock = hero.querySelector('[data-hero-right]')
@@ -27,20 +27,22 @@ export function createOpening(hero) {
     title.classList.toggle('hero__title--dimmed', isDimmed)
   }
 
-  /** 白霧散開、字一個個浮出來，載入圈飛過去變成大標的句號。 */
+  /** 白霧散開、字一個個浮出來。載入圈飛過去變成大標的句號，帳號縮小飛到左上角變成標籤。 */
   function play(loader, haze) {
     const timeline = gsap.timeline()
-    const { x, y, scale } = measureFlight(loader.ring, period)
+    const ringFlight = measureFlight(loader.ring, period)
+    const creditFlight = measureFlight(loader.credit, credit)
     return timeline
       .set(hero, { autoAlpha: 1 })
-      .set(period, { autoAlpha: 0 })
+      .set([period, credit], { autoAlpha: 0 })
       .to(loader.message, { autoAlpha: 0, duration: 0.3 }, 0)
       .to(loader.element, { backgroundColor: 'rgba(255, 253, 248, 0)', duration: 0.5 }, 0.1)
       .to(haze, { whiteout: 0, duration: 2.6, ease: 'power2.out' }, 0.2)
-      .to(loader.ring, { x, y, scale, rotation: 180, duration: 1.5, ease: 'power3.inOut' }, 0.3)
+      .to(loader.ring, { ...ringFlight, rotation: 180, duration: 1.5, ease: 'power3.inOut' }, 0.3)
+      .to(loader.credit, { ...creditFlight, color: getComputedStyle(credit).color, duration: 1.5, ease: 'power3.inOut' }, 0.3)
       .to(loader.ring.children, { stroke: '#ffffff', duration: 0.7 }, 1)
       .fromTo(characters, { autoAlpha: 0, yPercent: 26 }, { autoAlpha: 1, yPercent: 0, duration: 1, ease: 'power3.out', stagger: 0.09 }, 0.8)
-      .set(period, { autoAlpha: 1 }, 1.8)
+      .set([period, credit], { autoAlpha: 1 }, 1.8)
       .set(loader.element, { autoAlpha: 0 }, 1.8)
       .fromTo(details, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power2.out', stagger: 0.15 }, 1.7)
   }

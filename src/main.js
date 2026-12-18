@@ -93,7 +93,7 @@ async function startExperience() {
   const track = find('track')
   document.documentElement.style.setProperty('--story-length', story.totalLength)
 
-  const opening = createOpening(find('hero'))
+  const opening = createOpening(find('hero'), find('credit'))
   const columns = createStationColumns(find('stations'), STATIONS)
   const callout = createCallout(find('callout'))
   const index = createStationIndex(find('index'), STATIONS, visitStation)
@@ -131,6 +131,7 @@ async function startExperience() {
   const shadowSchedule = createShadowSchedule(renderer, sun)
   updateScene(0)
   renderFrame(0, 0)
+  await loader.finish()
   revealOpening()
 
   const timer = new THREE.Timer()

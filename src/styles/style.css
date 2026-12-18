@@ -596,6 +596,52 @@ a {
   height: 30px;
 }
 
+/* ---------- GitHub 帳號 ---------- */
+
+/* 圖示與間距都用 em，載入畫面的大字才能等比縮成左上角的標籤 */
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.credit__icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: currentcolor;
+}
+
+.credit--loading {
+  margin-top: 10px;
+}
+
+.credit--tag {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 18px);
+  left: calc(env(safe-area-inset-left) + clamp(16px, 1.9vw, 30px));
+  color: rgb(90 80 72 / 0.7);
+  font-size: 12px;
+  text-decoration: none;
+  /* 和側邊索引一樣墊一點底光，手機版建築會延伸到左上角 */
+  text-shadow:
+    0 0 4px var(--haze),
+    0 0 10px var(--haze);
+  transition: color 0.3s;
+}
+
+.credit--tag .credit__icon {
+  filter: drop-shadow(0 0 3px var(--haze));
+}
+
+.credit--tag:hover,
+.credit--tag:focus-visible {
+  color: var(--ink);
+}
+
 /* ---------- 引線標籤 ---------- */
 
 .callout {
