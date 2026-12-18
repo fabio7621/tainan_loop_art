@@ -659,6 +659,51 @@ a {
   line-height: 1.7;
 }
 
+/* ---------- 游標木環 ---------- */
+
+/* 疊在載入畫面底下，載入圈飛走之後才看得到 */
+.cursor-ring {
+  position: fixed;
+  top: -34px;
+  left: -34px;
+  z-index: 2;
+  width: 68px;
+  height: 68px;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  /* 淡淡的光暈，疊在樹和木環上也看得清楚。用漸層不用 drop-shadow：一直在轉，濾鏡每格都要重算 */
+  background: radial-gradient(closest-side, transparent 40%, rgb(255 253 248 / 0.16) 72%, transparent);
+  transition: opacity 0.25s;
+  will-change: transform;
+}
+
+.cursor-ring--visible {
+  opacity: 1;
+}
+
+.cursor-ring line {
+  stroke: var(--accent);
+  stroke-width: 2.7;
+}
+
+.cursor-ring__dot {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cursor-ring--clickable .cursor-ring__dot {
+  scale: 2.2;
+}
+
+.is-cursor-replaced,
+.is-cursor-replaced * {
+  cursor: none !important;
+}
+
 /* ---------- 載入 ---------- */
 
 .loader {

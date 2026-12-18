@@ -44,6 +44,8 @@ npm run dev
 | 四角白光與文案側白霧的範圍 | `src/scene/film.js` 的 `measureCornerGlow`、`measureColumnHaze` |
 | 手機版四角白光的濃淡 | `src/scene/film.js` 的 `PORTRAIT_GLOW_STRENGTH` |
 | 手機版收尾特寫的遠近、俯角與位置 | `src/scene/camera-rig.js` 的 `FINALE_` 常數 |
+| 游標木環的根數、自轉速度、展開程度與收回的快慢 | `src/page/cursor-ring.js` 最上方的常數 |
+| 游標木環的大小與顏色 | `src/styles/style.css` 的 `.cursor-ring` |
 | 島緣的 TAINAN 小字 | `src/scene/rim-text.js` 最上方的常數 |
 
 改了大標或站名的用字後，執行 `npm run font` 重新產生標題字型。

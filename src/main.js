@@ -23,6 +23,7 @@ import { createCallout } from './page/callout.js'
 import { createLoader } from './page/loader.js'
 import { createPaperGrain } from './page/paper-grain.js'
 import { watchPointer } from './page/pointer.js'
+import { createCursorRing } from './page/cursor-ring.js'
 
 const RIM_TEXT_OFFSET = 5.4
 const RIM_TEXT_COLOR = '#4a3a2c'
@@ -55,6 +56,7 @@ const FINALE_SUBJECT = STATIONS.find(({ id }) => id === 'loop')
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const hasHover = window.matchMedia('(hover: hover)').matches
+const hasMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 const find = (name) => document.querySelector(`[data-${name}]`)
 const readColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()
 
@@ -116,6 +118,7 @@ async function startExperience() {
       if (stationIndex >= 0 && stationIndex !== moment.arrivedIndex) visitStation(stationIndex)
     },
   })
+  const cursorRing = hasMouse ? createCursorRing(find('cursor-ring'), { isAnimated: !prefersReducedMotion }) : null
   find('restart').addEventListener('click', () => travelTo(0))
 
   const quality = createQualityGovernor(resizeStage)
@@ -135,6 +138,7 @@ async function startExperience() {
   renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp)
     const deltaSeconds = THREE.MathUtils.clamp(timer.getDelta(), 0, LONGEST_FRAME_SECONDS)
+    cursorRing?.advance(deltaSeconds)
     advanceStory(deltaSeconds)
     updateScene(deltaSeconds)
     const isStill = secondsSinceChange > SETTLE_SECONDS
