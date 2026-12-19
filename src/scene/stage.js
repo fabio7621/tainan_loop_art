@@ -5,7 +5,7 @@ const GROUND_HEIGHT = -2.8
 
 const FIELD_OF_VIEW = 24
 const SHADOW_HALF_EXTENT = 96
-const GROUND_RADIUS = 126
+export const GROUND_RADIUS = 126
 const SUN_POSITION = [-86, 128, 74]
 
 export function createRenderer(canvas) {
@@ -16,8 +16,9 @@ export function createRenderer(canvas) {
   return renderer
 }
 
+/** 看得到的遠近範圍由 camera-rig 依鏡頭距離決定。 */
 export function createCamera() {
-  return new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 8, 900)
+  return new THREE.PerspectiveCamera(FIELD_OF_VIEW)
 }
 
 /** 光源固定在畫面左前方，島轉動時受光面才會跟著變化。 */

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { toIslandPoint } from './island.js'
+import { GROUND_RADIUS } from './stage.js'
 
 const OVERVIEW_ELEVATION = 33
 /** 島的幾何中心。文學館讓島往北凸出，對準這裡，轉到任何角度才都在畫面中央。 */
@@ -28,6 +29,10 @@ const FINALE_RING_HALF_HEIGHT = 14.5
 /** 結語上方的空間裡，木環最多占多少高度、中心放在多低的位置。 */
 const FINALE_RING_HEIGHT_SHARE = 0.7
 const FINALE_RING_CENTER = 0.53
+
+/** 不管對準島上哪一點，整片地面都在這個距離內。 */
+const SCENE_REACH = GROUND_RADIUS * 2
+const NEAREST_VIEW = 8
 
 const VERTICAL_AXIS = new THREE.Vector3(0, 1, 0)
 
@@ -124,6 +129,9 @@ export function createCameraRig(camera, island, rimRadius) {
     const elevation = THREE.MathUtils.degToRad(pose.elevation)
     camera.position.set(0, Math.sin(elevation), Math.cos(elevation)).multiplyScalar(pose.distance).add(target)
     camera.lookAt(target)
+    // 窄螢幕的鏡頭退得很遠，可視範圍要跟著移動：太近會切到地面後緣，範圍太長則深度不準，環境遮蔽會出現橫紋
+    camera.near = Math.max(NEAREST_VIEW, pose.distance - SCENE_REACH)
+    camera.far = pose.distance + SCENE_REACH
     const { width, height } = viewport
     camera.setViewOffset(width, height, pose.shiftX * width, pose.shiftY * height, width, height)
     camera.updateMatrixWorld()
