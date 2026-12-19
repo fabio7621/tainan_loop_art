@@ -806,7 +806,7 @@ a {
     max-width: 26em;
   }
 
-  /* 配合手機版較淡的四角白光（film.js 的 PORTRAIT_GLOW_STRENGTH） */
+  /* 配合手機版較淡的四角雲霧（film.js 的 PORTRAIT_GLOW_STRENGTH） */
   .hero__intro::before {
     opacity: 0.55;
   }

@@ -4,8 +4,10 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 const AO_SCALE = 0.5
 const GRAIN_TILE_SIZE = 512
 const GRAIN_FRAMES_PER_SECOND = 14
-const CLOUD_TILE_SIZE = 128
-const CLOUD_DRIFT = [0.0045, 0.002]
+const CLOUD_TILE_SIZE = 256
+const CLOUD_CONTRAST = 0.19
+/** 雲霧飄動的快慢：1 是原速，0 是靜止。 */
+const MIST_SPEED = 1
 
 const FULLSCREEN_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -107,7 +109,8 @@ const DEVELOP_FRAGMENT = /* glsl */ `
   uniform vec3 uPaper;
   uniform vec3 uBackdrop;
   uniform vec3 uHazeColor;
-  uniform vec2 uCloudOffset;
+  uniform float uMistSeconds;
+  uniform float uAspect;
   uniform float uOpenness;
   uniform float uColumnHaze;
   uniform float uClosingHaze;
@@ -126,30 +129,56 @@ const DEVELOP_FRAGMENT = /* glsl */ `
     return lifted;
   }
 
-  /* 手機版的光暈強度：1 是純白，0 是沒有光暈 */
+  float readCloud(vec2 position) {
+    return texture2D(tCloud, position).r;
+  }
+
+  /* 和島的自轉同方向，繞著畫面中心轉 */
+  vec2 orbitIsland(vec2 position, float radiansPerSecond) {
+    float angle = uMistSeconds * radiansPerSecond;
+    return mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * position;
+  }
+
+  /* 大團的霧和細碎的霧絲以不同速度繞島，再被另一層雲紋推擠，才會捲動變形而不是整片平移。
+     縱向壓扁成俯視的橢圓，霧看起來貼著地面流動 */
+  float measureMist() {
+    vec2 ground = (vUv - 0.5) * vec2(uAspect, 1.7);
+    vec2 current = orbitIsland(ground, 0.02) * 0.5;
+    vec2 rise = vec2(0.011, -0.007) * uMistSeconds;
+    vec2 curl = vec2(readCloud(current + rise), readCloud(current.yx - rise + 0.43)) - 0.5;
+    float billow = readCloud(orbitIsland(ground, 0.045) * 0.42 + curl * 0.3);
+    float wisp = readCloud(orbitIsland(ground, 0.075) * 0.95 + curl * 0.4 + 0.27);
+    return billow * 0.66 + wisp * 0.34;
+  }
+
+  /* 手機版的雲霧強度：1 是純白，0 是沒有雲霧 */
   const float PORTRAIT_GLOW_STRENGTH = 0.6;
 
-  /* 遠景時從四個角落罩進來的白色光暈，下緣較大，讓小字有地方落腳 */
-  float measureCornerGlow(float cloud) {
+  /* 遠景時從四個角落湧進來的雲霧，下緣較大。飄到島上的霧會散掉，中央的木環一直看得清楚；
+     最靠角落的地方霧不會散開，小字才有地方落腳 */
+  float measureCornerGlow(float mist) {
     vec2 reach = mix(vec2(0.54, 0.54), vec2(0.36, 0.4), smoothstep(0.35, 0.65, vUv.y));
     if (uIsPortrait > 0.5) reach = vec2(0.75, 0.3);
-    vec2 toCorner = min(vUv, 1.0 - vUv) / reach;
-    float glow = smoothstep(1.2, 0.3, length(toCorner) + (cloud - 0.5) * 0.7);
+    float fromCorner = length(min(vUv, 1.0 - vUv) / reach);
+    float fromIsland = length((vUv - 0.5) / vec2(0.34, 0.42));
+    float drifting = smoothstep(1.35, 0.2, fromCorner + (0.5 - mist) * 1.9) * smoothstep(0.42, 1.05, fromIsland);
+    float settled = smoothstep(1.0, 0.4, fromCorner + (0.5 - mist) * 0.5);
+    float glow = max(drifting, settled);
     return uIsPortrait > 0.5 ? glow * PORTRAIT_GLOW_STRENGTH : glow;
   }
 
   /* 停在一站時，文案那一側的白霧；左緣也留一道給直排索引 */
-  float measureColumnHaze(float cloud) {
+  float measureColumnHaze(float mist) {
     float along = uIsPortrait > 0.5 ? 1.0 - vUv.y : vUv.x;
     float start = uIsPortrait > 0.5 ? 0.36 : 0.5;
-    float column = smoothstep(start, start + 0.16, along + (cloud - 0.5) * 0.14) * 0.95;
+    float column = smoothstep(start, start + 0.16, along + (mist - 0.5) * 0.14) * 0.95;
     float indexEdge = uIsPortrait > 0.5 ? 0.0 : smoothstep(0.1, 0.01, vUv.x) * 0.85;
     return max(column, indexEdge);
   }
 
   /* 直式收尾的木環特寫，從結語上緣往下漸濃的白霧 */
-  float measureClosingHaze(float cloud) {
-    float below = 1.0 - vUv.y - uFinaleTextTop + (cloud - 0.5) * 0.12;
+  float measureClosingHaze(float mist) {
+    float below = 1.0 - vUv.y - uFinaleTextTop + (mist - 0.5) * 0.12;
     return smoothstep(-0.17, -0.01, below) * 0.93;
   }
 
@@ -162,9 +191,9 @@ const DEVELOP_FRAGMENT = /* glsl */ `
     float occlusionStrength = mix(1.0, scene.a, smoothstep(0.4, 0.5, scene.a));
     color *= mix(vec3(1.0), mix(vec3(0.42, 0.35, 0.3), vec3(1.0), occlusion), occlusionStrength);
 
-    float cloud = texture2D(tCloud, vUv * vec2(1.1, 0.8) + uCloudOffset).r;
-    float haze = max(measureCornerGlow(cloud) * uOpenness, measureColumnHaze(cloud) * uColumnHaze);
-    haze = max(haze, measureClosingHaze(cloud) * uClosingHaze);
+    float mist = measureMist();
+    float haze = max(measureCornerGlow(mist) * uOpenness, measureColumnHaze(mist) * uColumnHaze);
+    haze = max(haze, measureClosingHaze(mist) * uClosingHaze);
     color = mix(color, uHazeColor, max(haze, uWhiteout));
 
     vec3 grain = texture2D(tGrain, gl_FragCoord.xy / uGrainScale + uGrainOffset).rgb - 0.5;
@@ -177,7 +206,7 @@ const DEVELOP_FRAGMENT = /* glsl */ `
 `
 
 /**
- * haze 控制白霧：openness 是遠景的程度（四角光暈與較深的底色），
+ * haze 控制白霧：openness 是遠景的程度（四角雲霧與較深的底色），
  * columnHaze 是文案側的霧，closingHaze 是直式收尾時結語底下的霧，whiteout 是開場的全白。
  */
 export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGrainMoving }) {
@@ -208,7 +237,8 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     uPaper: parseDisplayColor(colors.paper),
     uBackdrop: parseDisplayColor(colors.backdrop),
     uHazeColor: parseDisplayColor(colors.haze),
-    uCloudOffset: new THREE.Vector2(),
+    uMistSeconds: 0,
+    uAspect: 1,
     uOpenness: 1,
     uColumnHaze: 0,
     uClosingHaze: 0,
@@ -232,6 +262,7 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     blurredOcclusionTarget.setSize(occlusionWidth, occlusionHeight)
     occlusionMaterial.uniforms.uTexel.value.set(1 / occlusionWidth, 1 / occlusionHeight)
     blurMaterial.uniforms.uTexel.value.set(1 / occlusionWidth, 1 / occlusionHeight)
+    developMaterial.uniforms.uAspect.value = width / height
     developMaterial.uniforms.uGrainScale.value = GRAIN_TILE_SIZE * Math.max(1, pixelRatio * 0.72)
   }
 
@@ -246,7 +277,7 @@ export function createFilmPipeline(renderer, { colors, haze, grainStrength, isGr
     uniforms.uColumnHaze.value = haze.columnHaze
     uniforms.uClosingHaze.value = haze.closingHaze
     uniforms.uWhiteout.value = haze.whiteout
-    if (isGrainMoving) uniforms.uCloudOffset.value.fromArray(CLOUD_DRIFT).multiplyScalar(elapsedSeconds)
+    if (isGrainMoving) uniforms.uMistSeconds.value = elapsedSeconds * MIST_SPEED
   }
 
   function render(scene, camera, elapsedSeconds) {
@@ -344,17 +375,20 @@ function sampleGaussian() {
   return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random())
 }
 
-/** 可無縫拼接的柔和雲霧，讓白霧的邊緣不是生硬的漸層。 */
+/** 可無縫拼接的柔和雲紋。濃淡統一校正過，每次載入的霧量才會差不多。 */
 function createCloudTexture() {
   const size = CLOUD_TILE_SIZE
-  const octaves = [4, 8, 16].map((cellCount) => createPeriodicNoise(cellCount))
-  const pixels = new Uint8Array(size * size * 4)
-  for (let i = 0; i < size * size; i++) {
+  const octaves = [4, 8, 16, 32].map((cellCount) => createPeriodicNoise(cellCount))
+  const densities = Float32Array.from({ length: size * size }, (_, i) => {
     const u = (i % size) / size
     const v = Math.floor(i / size) / size
-    const density = octaves[0](u, v) * 0.58 + octaves[1](u, v) * 0.28 + octaves[2](u, v) * 0.14
-    pixels.fill(density * 255, i * 4, i * 4 + 4)
-  }
+    return octaves.reduce((density, readOctave, octave) => density + readOctave(u, v) * 0.5 ** octave, 0)
+  })
+  const average = densities.reduce((sum, density) => sum + density, 0) / densities.length
+  const variance = densities.reduce((sum, density) => sum + (density - average) ** 2, 0) / densities.length
+  const contrast = CLOUD_CONTRAST / Math.sqrt(variance)
+  const pixels = new Uint8ClampedArray(size * size * 4)
+  densities.forEach((density, i) => pixels.fill((0.5 + (density - average) * contrast) * 255, i * 4, i * 4 + 4))
   const texture = new THREE.DataTexture(pixels, size, size)
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping
   texture.magFilter = texture.minFilter = THREE.LinearFilter

@@ -42,8 +42,9 @@ npm run dev
 | 每一段要捲多長 | `src/story/story.js` 最上方的常數 |
 | 島的轉速、鏡頭跟隨捲動的快慢、雜訊強度 | `src/main.js` 最上方的常數 |
 | 大標大小、底色、白霧顏色 | `src/styles/style.css` 的 `:root` |
-| 四角白光與文案側白霧的範圍 | `src/scene/film.js` 的 `measureCornerGlow`、`measureColumnHaze` |
-| 手機版四角白光的濃淡 | `src/scene/film.js` 的 `PORTRAIT_GLOW_STRENGTH` |
+| 四角雲霧與文案側白霧的範圍 | `src/scene/film.js` 的 `measureCornerGlow`、`measureColumnHaze` |
+| 雲霧飄動的快慢 | `src/scene/film.js` 的 `MIST_SPEED` |
+| 手機版四角雲霧的濃淡 | `src/scene/film.js` 的 `PORTRAIT_GLOW_STRENGTH` |
 | 手機版收尾特寫的遠近、俯角與位置 | `src/scene/camera-rig.js` 的 `FINALE_` 常數 |
 | 游標木環的根數、自轉速度、展開程度與收回的快慢 | `src/page/cursor-ring.js` 最上方的常數 |
 | 游標木環的大小與顏色 | `src/styles/style.css` 的 `.cursor-ring` |
